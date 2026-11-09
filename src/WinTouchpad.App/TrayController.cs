@@ -6,6 +6,7 @@ using H.NotifyIcon.Core;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using WinTouchpad.Core.Input;
 using WinTouchpad.Core.Logging;
 using WinTouchpad.Core.Pipeline;
 using WinTouchpad.Core.RawInput;
@@ -59,6 +60,14 @@ internal sealed class TrayController : IDisposable
 
     public void Start()
     {
+        // A tray app is a background process as far as Windows is concerned, so it may be put
+        // into EcoQoS efficiency mode. That throttles the Raw Input → SendInput loop and makes
+        // three-finger dragging feel like it lags behind the fingers. Windows re-applies it
+        // shortly after launch, so assert once now and again a few times while it settles.
+        if (!PowerThrottling.DisableExecutionSpeedThrottling())
+            _logger.Warn("無法停用 EcoQoS 節流（拖曳可能較不跟手）。");
+        _ = ReassertEcoOptOutAsync();
+
         _rawHost = new RawInputHost(
             frame => _pipeline.HandleFrame(frame),
             msg => _logger.Info(msg));
@@ -95,6 +104,33 @@ internal sealed class TrayController : IDisposable
                 ShowSettings();
                 ShowLogWindow();
             });
+        }
+
+#if DEBUG
+        // Diagnostics only: flood the log window so its auto-scroll behaviour can be checked.
+        if (Program.Args.Any(a => string.Equals(a, "--smoke-log-burst", StringComparison.OrdinalIgnoreCase)))
+        {
+            _ = _ui.TryEnqueue(DispatcherQueuePriority.Low, async () =>
+            {
+                ShowLogWindow();
+                await Task.Delay(500);
+                for (var i = 1; i <= 300; i++)
+                    _logger.Info($"smoke log line {i:D3}");
+            });
+        }
+#endif
+    }
+
+    /// <summary>
+    /// Windows applies EcoQoS to a freshly started background process within its first second,
+    /// overriding an opt-out requested earlier. Re-assert a few times while that settles.
+    /// </summary>
+    private static async Task ReassertEcoOptOutAsync()
+    {
+        foreach (var delayMs in new[] { 400, 1200, 3000 })
+        {
+            await Task.Delay(delayMs);
+            PowerThrottling.DisableExecutionSpeedThrottling();
         }
     }
 

@@ -17,9 +17,20 @@ public static class AutostartHelper
 
     public static bool IsEnabled()
     {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
-        var value = key?.GetValue(ValueName) as string;
-        return !string.IsNullOrWhiteSpace(value);
+        // Called on the startup path (TrayController ctor / Start). A locked-down or virtualized
+        // registry must not prevent the app from launching, so treat any failure as "not enabled".
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: false);
+            var value = key?.GetValue(ValueName) as string;
+            return !string.IsNullOrWhiteSpace(value);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException
+                                       or UnauthorizedAccessException
+                                       or System.IO.IOException)
+        {
+            return false;
+        }
     }
 
     public static void SetEnabled(bool enabled, string executablePath)

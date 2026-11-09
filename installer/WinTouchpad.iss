@@ -5,7 +5,7 @@
 #define MyAppName "Win Precision Touchpad"
 #define MyAppNameShort "WinTouchpad"
 #ifndef MyAppVersion
-#define MyAppVersion "0.1.4"
+#define MyAppVersion "0.1.5"
 #endif
 #define MyAppPublisher "wangsan71"
 #define MyAppURL "https://github.com/wangsan71/Win-Precision-Touchpad"

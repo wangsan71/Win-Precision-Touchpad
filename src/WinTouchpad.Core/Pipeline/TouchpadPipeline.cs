@@ -99,19 +99,14 @@ public sealed class TouchpadPipeline
     {
         ArgumentNullException.ThrowIfNull(settings);
         settings.Clamp();
-        _drag.Options.Enabled = settings.DragEnabled;
-        _drag.Options.Sensitivity = settings.Sensitivity;
-        _drag.Options.StartDistanceThreshold = settings.StartDistanceThreshold;
-        if (!settings.DragEnabled)
-            _drag.Reset();
+        // Apply atomically: frames arrive on the Raw Input thread while this runs on the UI thread.
+        _drag.ApplyOptions(settings.DragEnabled, settings.Sensitivity, settings.StartDistanceThreshold);
         SafeInfo($"settings applied: enabled={settings.DragEnabled} sensitivity={settings.Sensitivity:0.##} startDistance={settings.StartDistanceThreshold:0.##}");
     }
 
     public void SetDragEnabled(bool enabled)
     {
-        _drag.Options.Enabled = enabled;
-        if (!enabled)
-            _drag.Reset();
+        _drag.SetEnabled(enabled);
         SafeInfo($"drag.enabled={enabled}");
     }
 

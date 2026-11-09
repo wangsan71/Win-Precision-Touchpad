@@ -183,6 +183,108 @@ public class DragEngineTests
     }
 
     [Fact]
+    public void ReleasePending_RetriesRelease_WhenGestureEnds()
+    {
+        var mouse = new RecordingMouseInjector { LeftUpFailuresRemaining = 1 };
+        var engine = new DragEngine(mouse, new DragEngineOptions { StartDistanceThreshold = 1f });
+
+        ArmPending(engine);
+        engine.Process(true, ThreeMove(2, 0));
+        engine.Process(false, Array.Empty<ContactDelta>());
+        Assert.Equal(DragState.ReleasePending, engine.State);
+
+        // Still three fingers down: must NOT release (the user may still be holding).
+        engine.Process(true, ThreeMove(1, 0));
+        Assert.Equal(DragState.ReleasePending, engine.State);
+        Assert.Equal(1, mouse.LeftUpCount);
+
+        // Fingers lifted: retry succeeds and the button is released at last.
+        engine.Process(false, Array.Empty<ContactDelta>());
+        Assert.Equal(DragState.Idle, engine.State);
+        Assert.Equal(2, mouse.LeftUpCount);
+        Assert.Equal("Up", mouse.Actions[^1]);
+    }
+
+    [Fact]
+    public void ReleasePending_KeepsRetrying_WhileReleaseStillFails()
+    {
+        var mouse = new RecordingMouseInjector { LeftUpFailuresRemaining = 3 };
+        var engine = new DragEngine(mouse, new DragEngineOptions { StartDistanceThreshold = 1f });
+
+        ArmPending(engine);
+        engine.Process(true, ThreeMove(2, 0));
+        engine.Process(false, Array.Empty<ContactDelta>());
+        Assert.Equal(DragState.ReleasePending, engine.State);
+
+        engine.Process(false, Array.Empty<ContactDelta>());
+        engine.Process(false, Array.Empty<ContactDelta>());
+        Assert.Equal(DragState.ReleasePending, engine.State);
+        Assert.Equal(3, mouse.LeftUpCount);
+
+        engine.Process(false, Array.Empty<ContactDelta>());
+        Assert.Equal(DragState.Idle, engine.State);
+        Assert.Equal(4, mouse.LeftUpCount);
+    }
+
+    [Fact]
+    public void SetEnabled_False_EndsDrag_EvenWhenCalledOffTheFrameThread()
+    {
+        var mouse = new RecordingMouseInjector();
+        var engine = new DragEngine(mouse, new DragEngineOptions { StartDistanceThreshold = 1f });
+
+        ArmPending(engine);
+        engine.Process(true, ThreeMove(2, 0));
+        Assert.Equal(DragState.Dragging, engine.State);
+
+        engine.SetEnabled(false);
+        Assert.Equal(DragState.Idle, engine.State);
+        Assert.Equal(1, mouse.LeftUpCount);
+    }
+
+    [Fact]
+    public void ApplyOptions_UpdatesSensitivityWithoutLosingTransitions()
+    {
+        var mouse = new RecordingMouseInjector();
+        var engine = new DragEngine(mouse, new DragEngineOptions { StartDistanceThreshold = 5f, Sensitivity = 1f });
+        var transitions = new List<(DragState from, DragState to)>();
+        engine.StateChanged += (a, b) => transitions.Add((a, b));
+
+        engine.ApplyOptions(enabled: true, sensitivity: 2f, startDistanceThreshold: 5f);
+        engine.Process(true, ThreeMove(0, 0));
+        engine.Process(true, ThreeMove(5, 0));
+
+        Assert.Equal(DragState.Dragging, engine.State);
+        Assert.Equal(10f, mouse.TotalDx, 2);
+        Assert.Contains(transitions, t => t.from == DragState.Idle && t.to == DragState.Pending);
+    }
+
+    [Fact]
+    public async Task ConcurrentProcessAndReset_NeverLeavesButtonDown()
+    {
+        var mouse = new RecordingMouseInjector();
+        var engine = new DragEngine(mouse, new DragEngineOptions { StartDistanceThreshold = 1f });
+        using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+
+        var frameThread = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+                engine.Process(true, ThreeMove(3, 0));
+        });
+        var settingsThread = Task.Run(() =>
+        {
+            while (!stop.IsCancellationRequested)
+                engine.Reset();
+        });
+
+        await Task.WhenAll(frameThread, settingsThread);
+        engine.Reset();
+
+        Assert.Equal(DragState.Idle, engine.State);
+        // Every successful Down must have a matching Up.
+        Assert.Equal(mouse.LeftDownCount, mouse.Actions.Count(a => a == "Up"));
+    }
+
+    [Fact]
     public void NewContacts_RequireOneSettleFrame_BeforeAccumulate()
     {
         var mouse = new RecordingMouseInjector();

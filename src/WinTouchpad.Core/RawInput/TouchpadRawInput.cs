@@ -18,6 +18,9 @@ public static class TouchpadRawInput
     public const int WmInput = NativeMethods.WM_INPUT;
     public const int WmInputDeviceChange = NativeMethods.WM_INPUT_DEVICE_CHANGE;
 
+    /// <summary>HID Digitizer / Tip Switch: 1 while the contact is present, 0 once lifted.</summary>
+    private const ushort TipSwitchUsage = 0x42;
+
     private static readonly object CacheGate = new();
     private static readonly Dictionary<nint, DeviceCapsCache> CapsByDevice = new();
 
@@ -25,6 +28,12 @@ public static class TouchpadRawInput
     {
         public IntPtr Preparsed;
         public NativeMethods.HIDP_VALUE_CAPS[] ValueCaps = Array.Empty<NativeMethods.HIDP_VALUE_CAPS>();
+        /// <summary>
+        /// True when the device exposes a Tip Switch (0x0D/0x42) usage, i.e. contact presence is
+        /// reported separately from coordinates. Devices that omit it keep the old raw
+        /// coordinate-based behaviour.
+        /// </summary>
+        public bool HasTipSwitch;
     }
 
     /// <summary>True if any connected HID device reports as a Precision Touchpad.</summary>
@@ -186,16 +195,36 @@ public static class TouchpadRawInput
                         case (0x01, 0x31): // Y
                             builder.Y = (int)value;
                             break;
+                        case (0x0D, TipSwitchUsage): // Tip Switch — finger present?
+                            builder.TipSwitch = value != 0;
+                            break;
                     }
                 }
 
                 if (builder.TryCreate(out var contact))
                 {
                     contacts.Add(contact);
-                    if (contactCount > 0 && contacts.Count >= contactCount)
+                    if (contacts.Count >= contactCount)
                         break;
                     builder.Clear();
                 }
+                else if (builder.HasCompleteSlot)
+                {
+                    // Slot is complete but the finger is lifted (TipSwitch = 0): stop before the
+                    // next collection, whose stale coordinates would be counted as a contact.
+                    break;
+                }
+            }
+
+            if (cache.HasTipSwitch)
+            {
+                // With Tip Switch the contacts list is authoritative: a device that keeps stale
+                // slot coordinates after a lift would otherwise report "no fingers" as N fingers.
+                // Contact Count is only trusted as a lower bound, never as "this many are down".
+                var reported = Math.Min(contactCount, (uint)contacts.Count);
+                return contacts.Count == 0
+                    ? new ContactFrame(Array.Empty<TouchpadContact>(), 0, rawInput.Header.hDevice)
+                    : new ContactFrame(contacts, reported, rawInput.Header.hDevice);
             }
 
             if (contacts.Count == 0 && contactCount == 0)
@@ -255,12 +284,31 @@ public static class TouchpadRawInput
             }
 
             // Sort once; hot path iterates the cached ordered array.
-            Array.Sort(valueCaps, (a, b) => a.LinkCollection.CompareTo(b.LinkCollection));
+            // Contact slots must come out in a stable order so Contact ID / X / Y / Tip Switch
+            // group correctly even when the driver does not order caps by collection.
+            Array.Sort(valueCaps, (a, b) =>
+            {
+                var byCollection = a.LinkCollection.CompareTo(b.LinkCollection);
+                if (byCollection != 0)
+                    return byCollection;
+                return a.Usage.CompareTo(b.Usage);
+            });
+
+            var hasTipSwitch = false;
+            foreach (var cap in valueCaps)
+            {
+                if (cap.UsagePage == 0x0D && cap.Usage == TipSwitchUsage)
+                {
+                    hasTipSwitch = true;
+                    break;
+                }
+            }
 
             var created = new DeviceCapsCache
             {
                 Preparsed = preparsedPtr,
-                ValueCaps = valueCaps
+                ValueCaps = valueCaps,
+                HasTipSwitch = hasTipSwitch
             };
 
             lock (CacheGate)

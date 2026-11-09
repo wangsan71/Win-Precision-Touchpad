@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.5 — 輸入穩定性修正（2026-11-09，Asia/Taipei）
+
+- **跨執行緒競態**：`DragEngine` 全程加鎖，狀態機與 `SendInput` 呼叫不再被 UI 執行緒（設定／系統匣開關／退出）與 Raw Input 執行緒交錯；狀態事件改為鎖外派發，observer 可安全回頭呼叫引擎
+- **左鍵卡住**：`ReleasePending` 不再永久卡死；手勢結束後會自動重試 `LeftUp`，成功才回到 Idle
+- **重複執行**：新增具名 Mutex 單一執行個體保護，避免兩份程式同時注入滑鼠輸入
+- **HID 抬指判定**：解析 `Tip Switch (0x0D/0x42)`，抬指後的殘留 slot 不再被當成手指；value caps 改為「collection → usage」雙鍵排序；`Contact Count = 0` 時改以實際解析到的 contact 為準
+- **裝置熱插拔**：處理 `WM_INPUT_DEVICE_CHANGE` 並清除 preparsed-data 快取（WinUI 與 legacy 兩條路徑）
+- **自啟讀取**：`AutostartHelper.IsEnabled()` 對註冊表存取失敗不再拋出，避免鎖定環境下無法啟動
+- **設定窗顯示**：視窗改為依內容自動調整高度（上限為工作區），常見螢幕上整頁可見、無需滾動；視窗過高時自動上移避免按鈕被截
+- **設定窗滾輪**：WinUI 3／Windows App SDK 已知回歸（microsoft-ui-xaml #10091、#10480）導致實體滑鼠滾輪在部分情況下無效；已加入 `PointerWheelChanged` 兜底，框架未滾動時由 App 自行滾動
+- **拖曳跟手**：退出 Windows EcoQoS「效能模式」節流（背景程序啟動約 1 秒後會被系統套用，這與電源上限無關，40–60W 也會拖慢 Raw Input → SendInput）；啟動後多次重試，並在每次拖曳開始時重新斷言
+- **日誌窗**：修正日誌滿屏後跳回頂端；改為保留最近 2000 行，停留在底部時自動跟隨最新行，向上翻閱時不強制跳轉
+- **雜項**：`RawInputHost.Dispose` 不再從錯誤執行緒呼叫 `DestroyWindow`；`DragProcessBoost` 改用鎖保護前一優先級
+- 單元測試 37／37 通過（新增 ReleasePending 重試、跨執行緒競態、Tip Switch、可空 slot 等）
+- Release：`WinTouchpad-Setup-v0.1.5.exe` + `WinTouchpad-win-x64-v0.1.5.zip`
+
 ## v0.1.4 — 穩定性與潛在問題修正（2026-11-05，Asia/Taipei）
 
 - 托盤啟動：隱藏生命週期視窗改為建立後直接 Hide，避免短暫閃現空視窗

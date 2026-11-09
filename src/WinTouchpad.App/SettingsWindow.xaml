@@ -4,7 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Win Precision Touchpad — Settings">
     <Grid Background="{ThemeResource LayerFillColorDefaultBrush}">
-        <ScrollViewer Padding="28,24,28,24">
+        <ScrollViewer
+            x:Name="SettingsScroll"
+            Padding="28,24,28,24"
+            VerticalScrollBarVisibility="Auto"
+            VerticalScrollMode="Enabled">
             <StackPanel MaxWidth="560" Spacing="16">
                 <StackPanel Spacing="4">
                     <TextBlock x:Name="HeadingText" FontSize="28" FontWeight="SemiBold" />

@@ -51,6 +51,10 @@ internal sealed class RawInputMessageWindow : NativeWindow, IDisposable
                 _pipeline.HandleFrame(frame);
             }
         }
+        else if (m.Msg == TouchpadRawInput.WmInputDeviceChange)
+        {
+            TouchpadRawInput.ClearDeviceCache();
+        }
 
         base.WndProc(ref m);
     }

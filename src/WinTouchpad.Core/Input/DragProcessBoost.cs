@@ -9,30 +9,35 @@ namespace WinTouchpad.Core.Input;
 /// </summary>
 public static class DragProcessBoost
 {
+    private static readonly object Gate = new();
     private static ProcessPriorityClass? _previous;
-    private static int _active;
 
     public static void SetDragging(bool dragging)
     {
         try
         {
-            if (dragging)
+            lock (Gate)
             {
-                if (Interlocked.Exchange(ref _active, 1) == 1)
-                    return;
-
-                var proc = Process.GetCurrentProcess();
-                _previous = proc.PriorityClass;
-                if (proc.PriorityClass is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal or ProcessPriorityClass.Idle)
-                    proc.PriorityClass = ProcessPriorityClass.AboveNormal;
-            }
-            else
-            {
-                if (Interlocked.Exchange(ref _active, 0) == 0)
-                    return;
-
-                if (_previous is { } prev)
+                if (dragging)
                 {
+                    // Windows may re-apply EcoQoS to a background process at any time, which is
+                    // what makes dragging lag even when the machine is not power limited.
+                    // Re-assert the opt-out whenever a drag actually starts.
+                    PowerThrottling.DisableExecutionSpeedThrottling();
+
+                    if (_previous is not null)
+                        return; // already boosted
+
+                    var proc = Process.GetCurrentProcess();
+                    _previous = proc.PriorityClass;
+                    if (proc.PriorityClass is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal or ProcessPriorityClass.Idle)
+                        proc.PriorityClass = ProcessPriorityClass.AboveNormal;
+                }
+                else
+                {
+                    if (_previous is not { } prev)
+                        return; // not boosted
+
                     Process.GetCurrentProcess().PriorityClass = prev;
                     _previous = null;
                 }

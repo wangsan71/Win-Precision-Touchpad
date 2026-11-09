@@ -37,11 +37,19 @@ internal sealed class TouchpadContactBuilder
     public int? X { get; set; }
     public int? Y { get; set; }
 
+    /// <summary>HID Tip Switch. Defaults true so devices without the usage act as before.</summary>
+    public bool TipSwitch { get; set; } = true;
+
+    /// <summary>True once this slot has an ID and both coordinates (present or lifted).</summary>
+    public bool HasCompleteSlot => ContactId.HasValue && X.HasValue && Y.HasValue;
+
     public bool TryCreate(out TouchpadContact contact)
     {
-        if (ContactId.HasValue && X.HasValue && Y.HasValue)
+        // A lifted finger keeps its slot (ID / coordinates) while TipSwitch drops to 0.
+        // Without this check a post-release report would still look like three contacts.
+        if (TipSwitch && ContactId is { } id && X is { } x && Y is { } y)
         {
-            contact = new TouchpadContact(ContactId.Value, X.Value, Y.Value);
+            contact = new TouchpadContact(id, x, y);
             return true;
         }
 
@@ -54,5 +62,6 @@ internal sealed class TouchpadContactBuilder
         ContactId = null;
         X = null;
         Y = null;
+        TipSwitch = true;
     }
 }

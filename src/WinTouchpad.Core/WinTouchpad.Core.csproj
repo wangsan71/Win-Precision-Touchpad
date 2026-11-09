@@ -10,4 +10,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Unit tests exercise internal HID parsing helpers (TouchpadContactBuilder). -->
+    <InternalsVisibleTo Include="WinTouchpad.Core.Tests" />
+  </ItemGroup>
 </Project>

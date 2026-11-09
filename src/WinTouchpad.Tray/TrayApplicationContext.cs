@@ -26,6 +26,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (!_settings.StartWithWindows && AutostartHelper.IsEnabled())
             _settings.StartWithWindows = true;
 
+        // Tray apps are background processes and can be put into EcoQoS efficiency mode,
+        // which throttles the Raw Input → SendInput loop.
+        WinTouchpad.Core.Input.PowerThrottling.DisableExecutionSpeedThrottling();
+
         _pipeline = new TouchpadPipeline(_logger);
         _pipeline.ApplySettings(_settings);
 

@@ -114,8 +114,32 @@ public sealed class RawInputHost : IDisposable
             return IntPtr.Zero;
         }
 
+        if (msg == TouchpadRawInput.WmInputDeviceChange)
+        {
+            // RIDEV_DEVNOTIFY is registered but only device arrival/removal is reported here.
+            // Drop preparsed-data caches so handles from a removed device are never reused and
+            // re-query caps for whatever touchpad is attached now.
+            try
+            {
+                TouchpadRawInput.ClearDeviceCache();
+                var arrived = wParam == GidcArrival;
+                _status(arrived
+                    ? "Raw Input 裝置已連接；已重新偵測觸控板。"
+                    : "Raw Input 裝置已移除；已清除裝置快取。");
+            }
+            catch (Exception ex)
+            {
+                _status("Device change handling failed: " + ex.Message);
+            }
+
+            return IntPtr.Zero;
+        }
+
         return DefWindowProc(hWnd, msg, wParam, lParam);
     }
+
+    /// <summary>GIDC_ARRIVAL from WM_INPUT_DEVICE_CHANGE wParam.</summary>
+    private static readonly IntPtr GidcArrival = new(1);
 
     public void Dispose()
     {
@@ -123,8 +147,15 @@ public sealed class RawInputHost : IDisposable
         _disposed = true;
         if (_threadId != 0)
             PostThreadMessage(_threadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
-        if (!_thread.Join(TimeSpan.FromSeconds(3)) && _hwnd != IntPtr.Zero)
-            DestroyWindow(_hwnd);
+
+        if (!_thread.Join(TimeSpan.FromSeconds(3)))
+        {
+            // DestroyWindow must run on the thread that created the window, so this cannot be
+            // forced from here. The thread is a background thread, so it will not keep the
+            // process alive; just record the leak instead of calling DestroyWindow off-thread.
+            _status("RawInputHost: message thread did not exit within 3s.");
+        }
+
         _ready.Dispose();
     }
 
