@@ -2,7 +2,7 @@
 
 Windows Precision Touchpad **三指拖曳**（macOS Three Finger Drag 風格）原型。
 
-目前進度：**M4 完成**、**WinUI 3 設定視窗**、**多語系 UI**、**v0.1.6 拖曳訊息合併 A/B 選項**（含 v0.1.5 EcoQoS／輸入穩定性、v0.1.4 ReleasePending／設定備份、v0.1.3 安裝精靈拖曳、v0.1.2 跟手優化）。
+目前進度：**M4 完成**、**WinUI 3 設定視窗**、**多語系 UI**、**v0.1.7 新圖示（三指手勢＋視窗）**（含 v0.1.5 EcoQoS／輸入穩定性、v0.1.4 ReleasePending／設定備份、v0.1.3 安裝精靈拖曳、v0.1.2 跟手優化）。
 
 ## 下載（Release）
 
@@ -10,19 +10,19 @@ Windows Precision Touchpad **三指拖曳**（macOS Three Finger Drag 風格）�
 
 | 產物 | 說明 |
 |------|------|
-| `dist/WinTouchpad-Setup-v0.1.6.exe` | **Inno Setup 安裝程式**（建議） |
-| `dist/WinTouchpad-win-x64-v0.1.6.zip` | 便攜解壓版 |
+| `dist/WinTouchpad-Setup-v0.1.7.exe` | **Inno Setup 安裝程式**（建議） |
+| `dist/WinTouchpad-win-x64-v0.1.7.zip` | 便攜解壓版 |
 
 GitHub Releases：https://github.com/wangsan71/Win-Precision-Touchpad/releases
 
 ### 安裝（Setup.exe）
 
-1. 下載並執行 `WinTouchpad-Setup-v0.1.6.exe`（可選擇開機啟動／桌面捷徑）。
+1. 下載並執行 `WinTouchpad-Setup-v0.1.7.exe`（可選擇開機啟動／桌面捷徑）。
 2. 預設安裝路徑為 `%LocalAppData%\Programs\WinTouchpad`（無需系統管理員權限）。
 3. 請至 Windows「設定 → 藍牙與裝置 → 觸控板 → 三指手勢」設為 **無**。
 4. 開啟系統匣圖示 →「設定…」。
 
-維護者建置安裝檔：`powershell -File scripts\build-installer.ps1 -Version 0.1.6 -MakeZip`（需 [Inno Setup 6](https://jrsoftware.org/isinfo.php)）。
+維護者建置安裝檔：`powershell -File scripts\build-installer.ps1 -Version 0.1.7 -MakeZip`（需 [Inno Setup 6](https://jrsoftware.org/isinfo.php)）。
 
 ### 執行 zip
 

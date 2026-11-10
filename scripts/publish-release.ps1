@@ -8,7 +8,7 @@ param(
   [string]$Configuration = "Release",
   [string]$Output = "",
   [ValidatePattern('^\d+\.\d+\.\d+$')]
-  [string]$Version = "0.1.6"
+  [string]$Version = "0.1.7"
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot

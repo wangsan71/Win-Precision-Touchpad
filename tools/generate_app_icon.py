@@ -1,61 +1,51 @@
-﻿"""Generate WinTouchpad tray/app icon: teal rounded square + centered white '3' -> PNG + multi-size ICO."""
+﻿"""Build the tray/app icon from the 32x32 pixel-art source (app-source.png).
+
+Sizes >= 32 use a nearest-neighbour upscale of the source so the pixel-art edges stay crisp.
+16px needs a simplified drawing: the source's 1px window outline and three fingers collapse
+into noise when plain-resampled, so a hand-tuned 16x16 pixel map is used for that frame.
+"""
 from __future__ import annotations
 
 import struct
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "src" / "WinTouchpad.App" / "Assets"
-TEAL = (0, 180, 170, 255)  # #00B4AA
-WHITE = (255, 255, 255, 255)
-SIZES = (16, 24, 32, 48, 64, 128, 256)
+SOURCE = ASSETS / "app-source.png"
 
+PALETTE = {
+    "W": (255, 255, 255, 255),
+    "S": (238, 195, 154, 255),
+    "K": (0, 0, 0, 255),
+    "B": (99, 155, 255, 255),
+}
 
-def rounded_rect_mask(size: int, radius: int) -> Image.Image:
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=radius, fill=255)
-    return mask
+# Hand-tuned 16x16: window outline, three fingers, palm, blue cuff.
+PIXEL_16 = (
+    "................",
+    ".KKKKKKKKKKKKKK.",
+    ".KWWWWWWWWWWWWK.",
+    ".KWWWKWKWKWWWWK.",
+    ".KWWKSSKSSKSSWK.",
+    ".KWWKSSKSSKSSWK.",
+    ".KWWKSSKSSKSSWK.",
+    ".KWWKSSKSSKSSWK.",
+    ".KWSSSSSSSSSSWK.",
+    ".KWSSSSSSSSSSWK.",
+    ".KKKKSSSSSSKKKK.",
+    "....KSSSSSSK....",
+    "....KSSSSSSK....",
+    ".....KBBBBK.....",
+    ".....KBBBBK.....",
+    "................",
+)
 
-
-def render_master(canvas: int = 256) -> Image.Image:
-    """Transparent canvas, teal squircle nearly filling it, optically centered '3'."""
-    img = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-    pad = max(2, canvas // 10)
-    inner = canvas - pad * 2
-    radius = max(2, inner * 22 // 100)
-
-    squircle = Image.new("RGBA", (inner, inner), (0, 0, 0, 0))
-    base = Image.new("RGBA", (inner, inner), TEAL)
-    squircle.paste(base, (0, 0), rounded_rect_mask(inner, radius))
-
-    draw = ImageDraw.Draw(squircle)
-    font_size = max(10, int(inner * 0.62))
-    font = None
-    for path in (
-        r"C:\Windows\Fonts\segoeuib.ttf",
-        r"C:\Windows\Fonts\seguisb.ttf",
-        r"C:\Windows\Fonts\arialbd.ttf",
-        r"C:\Windows\Fonts\arial.ttf",
-    ):
-        try:
-            font = ImageFont.truetype(path, font_size)
-            break
-        except OSError:
-            continue
-    if font is None:
-        font = ImageFont.load_default()
-
-    text = "3"
-    bbox = draw.textbbox((0, 0), text, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    x = (inner - tw) / 2 - bbox[0]
-    y = (inner - th) / 2 - bbox[1] - th * 0.03
-    draw.text((x, y), text, font=font, fill=WHITE)
-    img.paste(squircle, (pad, pad), squircle)
-    return img
+# 24px is omitted on purpose: it is a 0.75x nearest scale of the 32px art and loses the
+# outline; Windows falls back to the 32px frame instead.
+SIZES = (16, 32, 48, 64, 128, 256)
 
 
 def png_bytes(im: Image.Image) -> bytes:
@@ -88,11 +78,33 @@ def write_ico(path: Path, images: list[Image.Image]) -> None:
     path.write_bytes(out)
 
 
+def render_16() -> Image.Image:
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(PIXEL_16):
+        assert len(row) == 16, f"row {y} has {len(row)} columns"
+        for x, ch in enumerate(row):
+            if ch != ".":
+                im.putpixel((x, y), PALETTE[ch])
+    return im
+
+
+def render_from_source(size: int) -> Image.Image:
+    with Image.open(SOURCE) as src:
+        master = src.convert("RGBA")
+    if master.size != (32, 32):
+        master = master.resize((32, 32), Image.Resampling.NEAREST)
+    return master.resize((size, size), Image.Resampling.NEAREST)
+
+
+def render(size: int) -> Image.Image:
+    return render_16() if size == 16 else render_from_source(size)
+
+
 def main() -> None:
     ASSETS.mkdir(parents=True, exist_ok=True)
-    master = render_master(256)
+    master = render_from_source(256)
     (ASSETS / "app.png").write_bytes(png_bytes(master))
-    frames = [master.resize((s, s), Image.Resampling.LANCZOS) for s in SIZES]
+    frames = [render(s) for s in SIZES]
     write_ico(ASSETS / "app.ico", frames)
 
     raw = (ASSETS / "app.ico").read_bytes()
@@ -104,12 +116,6 @@ def main() -> None:
         w, h, cc, res, planes, bpp, size, o = struct.unpack_from("<BBBBHHII", raw, off)
         print(f"  [{i}] dir={w}x{h} bpp={bpp} size={size}")
         off += 16
-
-    check = Image.open(ASSETS / "app.ico")
-    print("Pillow n_frames", getattr(check, "n_frames", 1))
-    for i in range(getattr(check, "n_frames", 1)):
-        check.seek(i)
-        print(f"  pillow[{i}] {check.size}")
 
 
 if __name__ == "__main__":
