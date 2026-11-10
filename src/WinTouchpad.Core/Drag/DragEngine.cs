@@ -93,7 +93,8 @@ public sealed class DragEngine
     }
 
     /// <summary>Replace the live tunables atomically, ending an active gesture when disabling.</summary>
-    public void ApplyOptions(bool enabled, float sensitivity, float startDistanceThreshold)
+    public void ApplyOptions(bool enabled, float sensitivity, float startDistanceThreshold,
+        bool noCoalesce = false)
     {
         (DragState From, DragState To)[]? transitions;
         lock (_gate)
@@ -101,6 +102,7 @@ public sealed class DragEngine
             _options.Sensitivity = sensitivity;
             _options.StartDistanceThreshold = startDistanceThreshold;
             _options.Enabled = enabled;
+            _mouse.NoCoalesce = noCoalesce;
             if (!enabled && State is DragState.Pending or DragState.Dragging)
                 EndGesture();
 

@@ -18,9 +18,19 @@ public sealed class MouseInjector : IMouseInjector
     /// </summary>
     private const int MouseEventFMoveNoCoalesce = 0x2000;
 
+    // Note: the injector defaults to coalesced moves. See AppSettings.MouseMoveNoCoalesce for
+    // why the historical NOCOALESCE behaviour was reverted.
+
     private float _residualX;
     private float _residualY;
     private readonly Input[] _buffer = new Input[1];
+
+    /// <summary>
+    /// Default false: Windows coalesces move messages, which produces far fewer WM_MOUSEMOVE
+    /// messages for the target window to process. Enabling it (MOVE_NOCOALESCE) makes the cursor
+    /// update more immediately but was measured to leave slower windows chasing the cursor.
+    /// </summary>
+    public bool NoCoalesce { get; set; }
 
     public void LeftDown() => SendButton(MouseEventFLeftDown);
 
@@ -45,7 +55,7 @@ public sealed class MouseInjector : IMouseInjector
             {
                 dx = intX,
                 dy = intY,
-                dwFlags = MouseEventFMove | MouseEventFMoveNoCoalesce
+                dwFlags = MouseEventFMove | (NoCoalesce ? MouseEventFMoveNoCoalesce : 0)
             }
         };
 

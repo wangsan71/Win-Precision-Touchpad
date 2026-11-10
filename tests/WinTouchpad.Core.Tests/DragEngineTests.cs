@@ -259,6 +259,20 @@ public class DragEngineTests
     }
 
     [Fact]
+    public void ApplyOptions_PropagatesNoCoalesceToInjector()
+    {
+        var mouse = new RecordingMouseInjector();
+        var engine = new DragEngine(mouse);
+        Assert.False(mouse.NoCoalesce); // coalesced moves are the default
+
+        engine.ApplyOptions(enabled: true, sensitivity: 1f, startDistanceThreshold: 12f, noCoalesce: true);
+        Assert.True(mouse.NoCoalesce);
+
+        engine.ApplyOptions(enabled: true, sensitivity: 1f, startDistanceThreshold: 12f, noCoalesce: false);
+        Assert.False(mouse.NoCoalesce);
+    }
+
+    [Fact]
     public async Task ConcurrentProcessAndReset_NeverLeavesButtonDown()
     {
         var mouse = new RecordingMouseInjector();

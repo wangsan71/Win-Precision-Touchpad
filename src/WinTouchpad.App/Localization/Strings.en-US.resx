@@ -16,6 +16,8 @@
   <data name="SensitivityHint" xml:space="preserve"><value>HID delta × this multiplier (0.20–2.00). Default 0.60; higher is faster. Independent of system cursor speed.</value></data>
   <data name="StartDistance" xml:space="preserve"><value>Start-distance threshold (HID)</value></data>
   <data name="StartDistanceHint" xml:space="preserve"><value>While Pending, move this many HID units before the left button is pressed to start dragging.</value></data>
+  <data name="NoCoalesce" xml:space="preserve"><value>Disable mouse-move coalescing (NoCoalesce)</value></data>
+  <data name="NoCoalesceHint" xml:space="preserve"><value>Off by default (recommended). When on, the cursor updates immediately but slower windows may receive too many move messages to keep up; leave it off if the dragged window lags behind the cursor.</value></data>
   <data name="SectionStartup" xml:space="preserve"><value>Startup</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>Start with Windows (current user)</value></data>
   <data name="SectionAbout" xml:space="preserve"><value>About / paths</value></data>

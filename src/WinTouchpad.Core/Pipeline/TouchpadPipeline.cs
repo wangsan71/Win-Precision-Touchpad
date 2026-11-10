@@ -100,8 +100,9 @@ public sealed class TouchpadPipeline
         ArgumentNullException.ThrowIfNull(settings);
         settings.Clamp();
         // Apply atomically: frames arrive on the Raw Input thread while this runs on the UI thread.
-        _drag.ApplyOptions(settings.DragEnabled, settings.Sensitivity, settings.StartDistanceThreshold);
-        SafeInfo($"settings applied: enabled={settings.DragEnabled} sensitivity={settings.Sensitivity:0.##} startDistance={settings.StartDistanceThreshold:0.##}");
+        _drag.ApplyOptions(settings.DragEnabled, settings.Sensitivity, settings.StartDistanceThreshold,
+            settings.MouseMoveNoCoalesce);
+        SafeInfo($"settings applied: enabled={settings.DragEnabled} sensitivity={settings.Sensitivity:0.##} startDistance={settings.StartDistanceThreshold:0.##} noCoalesce={settings.MouseMoveNoCoalesce}");
     }
 
     public void SetDragEnabled(bool enabled)

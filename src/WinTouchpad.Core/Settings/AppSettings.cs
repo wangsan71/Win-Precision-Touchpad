@@ -26,6 +26,18 @@ public sealed class AppSettings
     [JsonPropertyName("startDistanceThreshold")]
     public float StartDistanceThreshold { get; set; } = 12f;
 
+    /// <summary>
+    /// When true, injected moves use MOUSEEVENTF_MOVE_NOCOALESCE.
+    /// <para>
+    /// Default false: letting Windows coalesce move messages dramatically reduces the number of
+    /// WM_MOUSEMOVE messages the target window must process. With coalescing disabled, slow
+    /// windows were measured chasing the cursor during a three-finger drag (a plain mouse does
+    /// not have this problem because its input is coalesced). The option is kept for A/B tests.
+    /// </para>
+    /// </summary>
+    [JsonPropertyName("mouseMoveNoCoalesce")]
+    public bool MouseMoveNoCoalesce { get; set; }
+
     /// <summary>When true, app should register itself for Current-User logon start.</summary>
     [JsonPropertyName("startWithWindows")]
     public bool StartWithWindows { get; set; }
@@ -51,6 +63,7 @@ public sealed class AppSettings
         DragEnabled = DragEnabled,
         Sensitivity = Sensitivity,
         StartDistanceThreshold = StartDistanceThreshold,
+        MouseMoveNoCoalesce = MouseMoveNoCoalesce,
         StartWithWindows = StartWithWindows
     };
 }

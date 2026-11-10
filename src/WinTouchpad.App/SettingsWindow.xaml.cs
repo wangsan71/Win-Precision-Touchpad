@@ -34,6 +34,7 @@ public sealed partial class SettingsWindow : Window
         };
         EnableDragToggle.Toggled += (_, _) => { if (!_suppress) ApplyLiveFromUi(); };
         StartDistanceBox.ValueChanged += (_, _) => { if (!_suppress) ApplyLiveFromUi(); };
+        NoCoalesceToggle.Toggled += (_, _) => { if (!_suppress) ApplyLiveFromUi(); };
 
         SaveButton.Click += (_, _) => Save();
         CloseButton.Click += (_, _) => Close();
@@ -175,6 +176,10 @@ public sealed partial class SettingsWindow : Window
         SensitivityHintText.Text = UiStrings.SensitivityHint;
         StartDistanceLabel.Text = UiStrings.StartDistance;
         StartDistanceHintText.Text = UiStrings.StartDistanceHint;
+        NoCoalesceToggle.Header = UiStrings.NoCoalesce;
+        NoCoalesceToggle.OnContent = UiStrings.ToggleOn;
+        NoCoalesceToggle.OffContent = UiStrings.ToggleOff;
+        NoCoalesceHintText.Text = UiStrings.NoCoalesceHint;
         SectionStartupText.Text = UiStrings.SectionStartup;
         StartWithWindowsToggle.Header = UiStrings.StartWithWindows;
         StartWithWindowsToggle.OnContent = UiStrings.ToggleOn;
@@ -193,6 +198,7 @@ public sealed partial class SettingsWindow : Window
             SensitivitySlider.Value = settings.Sensitivity;
             SensitivityValueText.Text = settings.Sensitivity.ToString("0.00");
             StartDistanceBox.Value = settings.StartDistanceThreshold;
+            NoCoalesceToggle.IsOn = settings.MouseMoveNoCoalesce;
             StartWithWindowsToggle.IsOn = settings.StartWithWindows;
             PathHintText.Text = string.Format(
                 UiStrings.Culture,
@@ -216,6 +222,7 @@ public sealed partial class SettingsWindow : Window
             DragEnabled = EnableDragToggle.IsOn,
             Sensitivity = (float)SensitivitySlider.Value,
             StartDistanceThreshold = (float)(double.IsNaN(StartDistanceBox.Value) ? 12 : StartDistanceBox.Value),
+            MouseMoveNoCoalesce = NoCoalesceToggle.IsOn,
             StartWithWindows = StartWithWindowsToggle.IsOn
         };
         s.Clamp();

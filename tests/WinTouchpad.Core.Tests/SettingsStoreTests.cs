@@ -119,13 +119,36 @@ public class SettingsStoreTests
     }
 
     [Fact]
+    public void MouseMoveNoCoalesce_DefaultsFalse_AndRoundTrips()
+    {
+        var dir = CreateTempDir();
+        try
+        {
+            var store = new SettingsStore(dir);
+            Assert.False(store.Load().MouseMoveNoCoalesce);
+
+            store.Save(new AppSettings { MouseMoveNoCoalesce = true });
+            Assert.True(store.Load().MouseMoveNoCoalesce);
+
+            // Files written by older builds lack the field: they get coalescing (the new default).
+            File.WriteAllText(store.FilePath, "{\"settingsVersion\":1,\"dragEnabled\":true}");
+            Assert.False(store.Load().MouseMoveNoCoalesce);
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Fact]
     public void Clone_CopiesFields()
     {
-        var a = new AppSettings { DragEnabled = false, Sensitivity = 1.2f, StartWithWindows = true };
+        var a = new AppSettings { DragEnabled = false, Sensitivity = 1.2f, StartWithWindows = true, MouseMoveNoCoalesce = false };
         var b = a.Clone();
         Assert.False(b.DragEnabled);
         Assert.Equal(1.2f, b.Sensitivity, 3);
         Assert.True(b.StartWithWindows);
+        Assert.False(b.MouseMoveNoCoalesce);
         b.Sensitivity = 0.3f;
         Assert.Equal(1.2f, a.Sensitivity, 3);
     }

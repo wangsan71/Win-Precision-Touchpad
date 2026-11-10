@@ -16,6 +16,8 @@
   <data name="SensitivityHint" xml:space="preserve"><value>HID 位移 × 此倍率（0.20–2.00）。默认 0.60；数值越大拖动越快，不跟随系统光标速度。</value></data>
   <data name="StartDistance" xml:space="preserve"><value>开始距离阈值（HID）</value></data>
   <data name="StartDistanceHint" xml:space="preserve"><value>Pending 状态下需移动这么多 HID 单位才会按下左键开始拖动。</value></data>
+  <data name="NoCoalesce" xml:space="preserve"><value>禁止鼠标移动消息合并（NoCoalesce）</value></data>
+  <data name="NoCoalesceHint" xml:space="preserve"><value>默认关闭（建议）。开启后光标更新更及时，但被拖动窗口可能要处理过多移动消息而追不上；若拖动时“光标已到位、窗口仍在后面”，保持关闭。</value></data>
   <data name="SectionStartup" xml:space="preserve"><value>启动</value></data>
   <data name="StartWithWindows" xml:space="preserve"><value>开机时自动启动（当前用户）</value></data>
   <data name="SectionAbout" xml:space="preserve"><value>关于／路径</value></data>

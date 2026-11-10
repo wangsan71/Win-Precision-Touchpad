@@ -4,6 +4,7 @@ namespace WinTouchpad.Core.Tests;
 
 internal sealed class RecordingMouseInjector : IMouseInjector
 {
+    public bool NoCoalesce { get; set; }
     public List<string> Actions { get; } = new();
     public float TotalDx { get; private set; }
     public float TotalDy { get; private set; }

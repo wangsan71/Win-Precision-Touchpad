@@ -42,6 +42,8 @@ internal static class UiStrings
     public static string SensitivityHint => Get(nameof(SensitivityHint));
     public static string StartDistance => Get(nameof(StartDistance));
     public static string StartDistanceHint => Get(nameof(StartDistanceHint));
+    public static string NoCoalesce => Get(nameof(NoCoalesce));
+    public static string NoCoalesceHint => Get(nameof(NoCoalesceHint));
     public static string SectionStartup => Get(nameof(SectionStartup));
     public static string StartWithWindows => Get(nameof(StartWithWindows));
     public static string SectionAbout => Get(nameof(SectionAbout));

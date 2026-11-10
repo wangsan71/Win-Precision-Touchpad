@@ -15,6 +15,7 @@ JSON 頂層欄位 **`settingsVersion`**（整數）。
 | 版本 | 說明 |
 |------|------|
 | **1** | 初版（M3）：`dragEnabled`、`sensitivity`、`startDistanceThreshold`、`startWithWindows` |
+| 1（新增欄） | v0.1.6 起加 `mouseMoveNoCoalesce`（無版本升級；舊檔缺欄時取 `false`） |
 
 載入時 `SettingsStore.Migrate` 會將舊／缺版本升到目前 schema；儲存時永遠寫入 `AppSettings.CurrentVersion`。
 
@@ -25,6 +26,7 @@ JSON 頂層欄位 **`settingsVersion`**（整數）。
 | dragEnabled | `true` |
 | sensitivity | `0.6` |
 | startDistanceThreshold | `12` |
+| mouseMoveNoCoalesce | `false` |
 | startWithWindows | `false` |
 
 敏感度會 clamp 到 **0.2–2.0**；開始距離 **0–200**。

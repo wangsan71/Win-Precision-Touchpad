@@ -76,6 +76,18 @@
                                 TextWrapping="Wrap"
                                 FontSize="12" />
                         </StackPanel>
+
+                        <StackPanel Spacing="6">
+                            <ToggleSwitch
+                                x:Name="NoCoalesceToggle"
+                                OffContent="Off"
+                                OnContent="On" />
+                            <TextBlock
+                                x:Name="NoCoalesceHintText"
+                                Opacity="0.65"
+                                TextWrapping="Wrap"
+                                FontSize="12" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
